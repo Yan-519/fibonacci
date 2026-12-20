@@ -19,9 +19,14 @@ public class Program
         Console.WriteLine("\n\n");
 
         BigInteger second_last, lastNum;
-        if (string.IsNullOrEmpty(SecLast) || string.IsNullOrEmpty(Lats))
+        if (string.IsNullOrEmpty(Lats))
         {
             second_last = 0;
+            lastNum = 1;
+        }
+        else if(string.IsNullOrEmpty(SecLast))
+        {
+            second_last = 1;
             lastNum = 1;
         }
         else
@@ -30,12 +35,20 @@ public class Program
             lastNum = BigInteger.Parse(Lats);
         }
 
-        BigInteger goal;
         Console.WriteLine($"Current: {res.current}");
         Console.Write("Enter goal: ");
 
-        if (BigInteger.TryParse(Console.ReadLine(), out goal))
-            AddFib(path, lastNum, second_last, (int)(goal - res.current));
+        if (int.TryParse(Console.ReadLine(), out int goal))
+            AddFib(path, lastNum, second_last, goal - res.current);
+    }
+
+    private static IEnumerator<BigInteger> GenerateFib(BigInteger last, BigInteger secondLast)
+    {
+        while (true)
+        {
+            (secondLast, last) = (last, last + secondLast);
+            yield return last;
+        }
     }
 
     private static void AddFib(string path, BigInteger Lats, BigInteger SecLast, int count)
@@ -45,18 +58,14 @@ public class Program
 
         try
         {
-            using (StreamWriter stream = new StreamWriter(path, true))
-            {
-                using (ProgressBar pb = new ProgressBar { Maximum = count })
-                {
-                    for (; 0 < count; count--)
-                    {
-                        (SecLast, Lats) = (Lats, Lats + SecLast);
-                        stream.Write(Lats.ToString() + "\n");
+            using IEnumerator<BigInteger> fibGen = GenerateFib(Lats, SecLast);
+            using StreamWriter stream = new StreamWriter(path, true);
+            using ProgressBar pb = new ProgressBar { Maximum = count };
 
-                        pb.PerformStep();
-                    }
-                }
+            for (; 0 < count && fibGen.MoveNext(); count--)
+            {
+                stream.Write(fibGen.Current.ToString() + "\n");
+                pb.PerformStep();
             }
             Console.WriteLine("\n\n");
         }
@@ -73,15 +82,14 @@ public class Program
         int current = 0;
         try
         {
-            using (ProgressBar pb = new ProgressBar())
+            using ProgressBar pb = new();
+            foreach (string line in File.ReadLines(path))
             {
-                foreach (string line in File.ReadLines(path))
-                {
-                    (SecLast, Last) = (Last, line);
-                    pb.PerformStep();
-                }
-                current = pb.Value;
+                (SecLast, Last) = (Last, line);
+                pb.PerformStep();
             }
+            current = pb.Value;
+
         }
         catch (Exception ex)
         {
